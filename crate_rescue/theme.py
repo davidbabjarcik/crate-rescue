@@ -53,7 +53,7 @@ QTreeView, QTableView, QListWidget { background: $PANEL; border: 1px solid $LINE
     outline: 0; show-decoration-selected: 1; }
 QTreeView:focus, QTableView:focus, QListWidget:focus { border-color: $MUTED; }
 QTreeView::item, QTableView::item { padding: 0 8px; border: 0; }
-QTreeView::item { min-height: 30px; padding: 0 8px 0 4px; }
+QTreeView::item { min-height: 32px; padding: 0 8px 0 4px; }
 QTreeView::item:hover, QTableView::item:hover { background: $HOVER; }
 QTreeView::branch:hover { background: $HOVER; }
 QTreeView::item:selected, QTreeView::branch:selected, QTableView::item:selected { background: $SELECT; }

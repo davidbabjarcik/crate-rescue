@@ -24,10 +24,11 @@ ALL, RECOVERED, LOOSE, UNLISTED = -1, -2, -3, -4        # rows of the tree that 
 IDENT = Qt.ItemDataRole.UserRole
 GAP = 24
 IMPORT_STEPS = (
-    "In rekordbox open Preferences, then Advanced, then Database, and choose this file as the "
-    "imported library under rekordbox xml.\n"
-    "In Preferences under View, tick rekordbox xml in the layout. It then shows up in the tree on the left.\n"
-    "Right-click the playlists there and import them. Export them to an empty, freshly formatted USB drive.")
+    "In rekordbox open Preferences, Advanced, Database. Under rekordbox xml set Imported Library to "
+    "this file.\n"
+    "In Preferences, View, Layout tick rekordbox xml. It then shows up in the tree on the left.\n"
+    "Right-click a playlist or folder there and choose Import Playlist. Then export the playlists to an "
+    "empty, freshly formatted USB drive.")
 
 
 class Worker(QThread):
@@ -369,7 +370,7 @@ class MainWindow(QMainWindow):
             row.addWidget(picture)
             row.addWidget(label(name if name == str(path) else f"{name} ({str(path).rstrip(os.sep)})"))
             row.addStretch(1)
-            row.addWidget(label(f"{megabytes(size)}, {megabytes(free)} free", "muted"))
+            row.addWidget(label(f"{megabytes(size)}, {megabytes(free)} free", "second"))
             item.setSizeHint(QSize(0, 48))
             self.drives.setItemWidget(item, line)
         self.drives.setFixedHeight(10 + 48 * min(4, max(1, len(drives))))
