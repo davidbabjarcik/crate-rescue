@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel, ubuntu-22.04]
+        os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel, ubuntu-22.04]
+        os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -76,12 +76,16 @@ jobs:
           awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --title "Crate Rescue ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
-  # GitHub often has no free Mac with Apple silicon and gives up after 15 minutes. The release does not
-  # wait for it, this app is added afterwards. If it is missing, choose "Re-run failed jobs".
-  apple-silicon:
+  # GitHub often has no free Mac and gives up after 15 minutes. The release does not wait for one, the Mac
+  # apps are added to it afterwards. If one is missing, choose "Re-run failed jobs".
+  mac:
     needs: release
-    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
-    runs-on: macos-latest
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
     env:
@@ -95,9 +99,11 @@ jobs:
       - run: pip install -r requirements.txt pytest pyinstaller
       - run: python -m pytest -q
       - run: python build.py
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
       - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         with:
-          name: CrateRescue-macos-latest
+          name: CrateRescue-${{ matrix.os }}
           path: dist/CrateRescue-*.zip
           if-no-files-found: error
       - name: Add the app to the release
