@@ -279,6 +279,19 @@ def test_cut_file_names_are_completed(full, title, artist):
     assert name("Low Tide.mp3", "Low Tide (Extended Mix)") == "Low Tide.mp3"
 
 
+def test_playlists_with_the_same_name_stay_apart(tmp_path):
+    from pyrekordbox.rbxml import RekordboxXml
+    rows = F.standard_rows()
+    rows[7] += [F.node(6, "warm UP", 1, 3), F.node(7, "Warm up", 1, 4)]
+    rows[8] += [F.entry(1, 17, 6), F.entry(1, 18, 7)]
+    lib = library.load(F.build_drive(tmp_path, F.build_pdb(rows)))
+    names = ["Warm up", "Peak time", "Closing", "warm UP (2)", "Warm up (3)"]
+    assert [g.folders[-1] for g in export.plan(lib) if g.folders[0] == "Club nights"] == names
+    export.write_xml(lib, tmp_path / "out.xml")
+    xml = RekordboxXml(tmp_path / "out.xml")
+    assert [p.name for p in xml.get_playlist("Club nights").get_playlists()] == names
+
+
 def test_xml_can_be_read_by_another_program(tmp_path):
     from pyrekordbox.rbxml import RekordboxXml
     root = F.build_drive(tmp_path / "usb")
@@ -294,7 +307,7 @@ def test_xml_can_be_read_by_another_program(tmp_path):
     assert names == EXPECTED["Club nights/Warm up"]
     assert [p.name for p in xml.get_playlist("Club nights").get_playlists()] == ["Warm up"]
     track = xml.get_track(TrackID=2)
-    assert track["Location"].endswith("Cold Harbour.mp3")
+    assert track["Location"].endswith("Cold Harbour.mp3") and track["Kind"] == "MP3 File"
     assert [(t["Inizio"], t["Bpm"], t["Battito"]) for t in track.tempos] == [(0.025, 128.0, 1)]
     marks = {(m["Num"], m["Start"], m.get("End"), m["Name"]) for m in track.marks}
     assert marks == {(-1, 1.5, None, ""), (-1, 3.0, 5.0, ""), (0, 9.0, None, "Drop")}

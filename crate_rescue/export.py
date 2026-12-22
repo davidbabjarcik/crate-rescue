@@ -16,6 +16,7 @@ from .library import Library, Track, megabytes
 
 RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"{p}{n}" for p in ("COM", "LPT") for n in range(1, 10))}
 CHUNK = 1024 * 1024
+KINDS = {".aif": "AIFF File", ".mp4": "M4A File", ".alac": "M4A File"}      # the others keep their name
 CUT = 48                            # rekordbox cuts file names on the drive at this length
 LOOSE = "_In no playlist"
 UNLISTED = "_Not in the library"
@@ -60,6 +61,16 @@ def safe_name(name: str, limit: int = 120) -> str:
     return name or "_"
 
 
+def _unique(name: str, taken: set) -> str:
+    """The name, or "name (2)" when its folder already holds one like it."""
+    result, number = name, 1
+    while result.casefold() in taken:
+        number += 1
+        result = f"{name} ({number})"
+    taken.add(result.casefold())
+    return result
+
+
 def _plain(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", text.casefold()))
 
@@ -85,26 +96,21 @@ def full_name(track: Track) -> str:
 
 def plan(lib: Library, chosen=None, loose: bool = True, unlisted: bool = True) -> list:
     """Groups to copy. `chosen` limits them to playlists with these ids."""
-    groups, used = [], {}
+    groups, top = [], set()
 
-    def unique(folders):
-        key = tuple(f.casefold() for f in folders)
-        used[key] = used.get(key, 0) + 1
-        return folders if used[key] == 1 else folders[:-1] + [f"{folders[-1]} ({used[key]})"]
-
-    def walk(parent, prefix):
+    def walk(parent, prefix, taken):
         for node in lib.children(parent):
-            folders = unique(prefix + [safe_name(node.name, 60)])
+            folders = prefix + [_unique(safe_name(node.name, 60), taken)]
             if node.folder:
-                walk(node.id, folders)
+                walk(node.id, folders, set())
             elif chosen is None or node.id in chosen:
                 groups.append(Group(folders, [lib.tracks[t] for t in node.tracks], node.id))
 
-    walk(0, [])
+    walk(0, [], top)
     if loose and lib.loose:
-        groups.append(Group(unique([LOOSE]), lib.loose))
+        groups.append(Group([_unique(LOOSE, top)], lib.loose))
     if unlisted and lib.unlisted:
-        groups.append(Group(unique([UNLISTED]), lib.unlisted))
+        groups.append(Group([_unique(UNLISTED, top)], lib.unlisted))
     return groups
 
 
@@ -290,6 +296,7 @@ def write_xml(lib: Library, path: Path, files: dict | None = None, chosen=None,
         node = ET.SubElement(collection, "TRACK", dict(
             TrackID=str(track.id), Name=_clean(track.title or file.stem), Artist=_clean(track.artist),
             Album=_clean(track.album), Genre=_clean(track.genre), Comments=_clean(track.comment),
+            Kind=KINDS.get(file.suffix.lower(), f"{file.suffix[1:].upper()} File"),
             Tonality=_clean(track.key), Size=str(track.size), TotalTime=str(track.duration),
             AverageBpm=f"{track.bpm:.2f}", Year=str(track.year), BitRate=str(track.bitrate),
             SampleRate=str(track.sample_rate), Rating=str(track.rating * 51), Location=url))
@@ -307,16 +314,17 @@ def write_xml(lib: Library, path: Path, files: dict | None = None, chosen=None,
             ET.SubElement(node, "POSITION_MARK", mark)
 
     def walk(element, parent):
-        added = 0
+        added, taken = 0, set()             # rekordbox wants every name once in a folder
         for node in lib.children(parent):
+            name = _unique(_clean(node.name), taken)
             if node.folder:
-                folder = ET.Element("NODE", Type="0", Name=_clean(node.name))
+                folder = ET.Element("NODE", Type="0", Name=name)
                 if walk(folder, node.id) or chosen is None:
                     element.append(folder)
                     added += 1
             elif chosen is None or node.id in chosen:
                 ids = [t for t in node.tracks if t in files]
-                item = ET.SubElement(element, "NODE", Type="1", Name=_clean(node.name), KeyType="0",
+                item = ET.SubElement(element, "NODE", Type="1", Name=name, KeyType="0",
                                      Entries=str(len(ids)))
                 for ident in ids:
                     ET.SubElement(item, "TRACK", Key=str(ident))
