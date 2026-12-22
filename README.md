@@ -9,8 +9,8 @@ playlists, and repairs the library. For Windows, macOS and Linux.
 
 ## When your drive stops working
 
-1. Keep rekordbox closed. If it offers to delete the library on the drive, decline until your music
-   is copied.
+1. Keep rekordbox closed. If it says "Device library is corrupted. Do you want to delete the device
+   library?", choose **No**.
 2. Start Crate Rescue, choose the drive and press **Scan drive**. Scanning reads the drive and
    changes nothing on it.
 3. Press **Copy to folders…** and choose a place on your computer.
@@ -128,7 +128,8 @@ library cannot be repaired in place.
 ## How far it is tested
 
 - Automated tests damage a made-up drive in many ways, repair it and compare the result.
-- A copy of one large library that broke in use was repaired. A second check found nothing left to fix.
+- A copy of one large library that broke in use was repaired. rekordbox 6.8.7 and 7.2.13 called the
+  damaged library corrupted, then opened the repaired one and showed all of its tracks.
 - A repaired drive has not been tried on a player yet, and the XML has only been read back with
   pyrekordbox, not imported in rekordbox itself. Copy your music first and test the drive before a gig.
 
