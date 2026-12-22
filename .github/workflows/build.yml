@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-22.04]
+        os: [windows-latest, macos-15-intel, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-22.04]
+        os: [windows-latest, macos-15-intel, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -74,5 +74,32 @@ jobs:
       - name: Publish the newest entry of the changelog with the apps
         run: |
           awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md > notes.md
-          (cd dist && sha256sum * > SHA256SUMS.txt)
           gh release create "$GITHUB_REF_NAME" dist/* --title "Crate Rescue ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  # GitHub often has no free Mac with Apple silicon and gives up after 15 minutes. The release does not
+  # wait for it, this app is added afterwards. If it is missing, choose "Re-run failed jobs".
+  apple-silicon:
+    needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest pyinstaller
+      - run: python -m pytest -q
+      - run: python build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CrateRescue-macos-latest
+          path: dist/CrateRescue-*.zip
+          if-no-files-found: error
+      - name: Add the app to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: gh release upload "$GITHUB_REF_NAME" dist/CrateRescue-*.zip --clobber

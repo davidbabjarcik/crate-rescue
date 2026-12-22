@@ -50,6 +50,8 @@ Get the file for your system from the [latest release](https://github.com/DavidB
 | Mac with an Intel processor | `CrateRescue-…-macos-x64.zip` |
 | Linux | `CrateRescue-…-linux-x64.tar.gz` |
 
+The app for Apple silicon is built last and can join a new release later than the others.
+
 The apps are not signed, so your system asks before the first start.
 
 **Windows.** Extract the zip and open `Crate Rescue.exe`. If Windows protects your PC, choose
