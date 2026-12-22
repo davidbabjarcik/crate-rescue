@@ -8,6 +8,7 @@ import shutil
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -183,11 +184,15 @@ def copy(lib: Library, groups: list, destination: Path, numbering: bool = True, 
          progress=lambda done, total, name: None, cancelled=lambda: False) -> Result:
     """Copy the groups. Existing files are kept, so a stopped copy can be continued."""
     destination = Path(destination)
+    new = not destination.exists()
     destination.mkdir(parents=True, exist_ok=True)
     work = _prepare(groups, destination, numbering)
     links = share and _can_link(destination)
     total, free = _space(work, links), shutil.disk_usage(destination).free
     if total > free:
+        if new:                         # do not leave an empty folder behind
+            with suppress(OSError):
+                destination.rmdir()
         raise OSError(f"This selection needs {megabytes(total)}, but only {megabytes(free)} are free "
                       f"in {destination}. Tick fewer playlists or choose another disk.")
     result, ready, done = Result(), {}, 0

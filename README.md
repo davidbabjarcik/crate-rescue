@@ -10,11 +10,13 @@ playlists, and repairs the library. For Windows, macOS and Linux.
 ## When your drive stops working
 
 1. Keep rekordbox closed. If it says "Device library is corrupted. Do you want to delete the device
-   library?", choose **No**.
+   library?", choose **No**. If it offers to convert the drive to Device Library Plus, choose **No** too,
+   because that replaces the newer library on the drive.
 2. Start Crate Rescue, choose the drive and press **Scan drive**. Scanning reads the drive and
    changes nothing on it.
-3. Press **Copy to folders…** and choose a place on your computer.
-4. With the music safe, press **Repair library…**, or export the playlists again from rekordbox to an
+3. Tick the playlists you want. **Select all** and **Clear all** tick or untick everything at once.
+4. Press **Copy to folders…** and choose a place on your computer.
+5. With the music safe, press **Repair library…**, or export the playlists again from rekordbox to an
    empty drive.
 
 ![The start page with the drives that hold a rekordbox library](docs/screenshots/start.png)
@@ -130,6 +132,7 @@ library cannot be repaired in place.
 - Automated tests damage a made-up drive in many ways, repair it and compare the result.
 - A copy of one large library that broke in use was repaired. rekordbox 6.8.7 and 7.2.13 called the
   damaged library corrupted, then opened the repaired one and showed all of its tracks.
+- The USB drive that library came from was repaired too. rekordbox 7.2.13 opens it and shows all tracks.
 - A repaired drive has not been tried on a player yet, and the XML has only been read back with
   pyrekordbox, not imported in rekordbox itself. Copy your music first and test the drive before a gig.
 

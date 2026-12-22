@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
 from PySide6.QtCore import QEventLoop, Qt, QThread      # noqa: E402
-from PySide6.QtWidgets import QApplication, QDialog, QFileDialog      # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QPushButton      # noqa: E402
 
 from crate_rescue import export, theme, ui      # noqa: E402
 from tests import fakeusb as F      # noqa: E402
@@ -71,6 +71,18 @@ def test_from_scan_to_repair(window, tmp_path, monkeypatch):
     window.search.clear()
     window.tree.setCurrentItem(find(window, "Warm up"))
     assert [cell(window, n, 1) for n in range(6)] == list("123456")
+
+    # everything can be unticked and ticked at once
+    buttons = {b.text(): b for b in window.findChildren(QPushButton)}
+    everything = window.selection.text()
+    buttons["Clear all"].click()
+    wait(window, lambda: window.selection.text() == "Nothing is ticked")
+    assert not window.copy_button.isEnabled() and window.chosen() == (set(), False, False)
+    find(window, "Closing").setCheckState(0, Qt.CheckState.Checked)
+    wait(window, lambda: window.selection.text().startswith("1 playlist, "))
+    buttons["Select all"].click()
+    wait(window, lambda: window.selection.text() == everything)
+    assert window.copy_button.isEnabled()
 
     # copy one folder of playlists
     find(window, "Wedding").setCheckState(0, Qt.CheckState.Unchecked)

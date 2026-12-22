@@ -246,6 +246,20 @@ class MainWindow(QMainWindow):
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.tree.currentItemChanged.connect(lambda *_: self.open_list())
         self.tree.itemChanged.connect(lambda *_: self.tally.start())
+        ticks = QHBoxLayout()
+        ticks.setSpacing(8)
+        for text, on, tip in (("Select all", True, "Ticks every playlist"),
+                              ("Clear all", False, "Unticks every playlist, nothing is deleted")):
+            everything = button(text, lambda on=on: self.tick_all(on))
+            everything.setToolTip(tip)
+            ticks.addWidget(everything)
+        ticks.addStretch(1)
+        browser = QWidget()
+        lists = QVBoxLayout(browser)
+        lists.setContentsMargins(0, 0, 0, 0)
+        lists.setSpacing(8)
+        lists.addLayout(ticks)
+        lists.addWidget(self.tree)
 
         self.list_name, self.list_count = label("", "name"), label("", "muted")
         self.search = QLineEdit()
@@ -271,7 +285,7 @@ class MainWindow(QMainWindow):
         split = QSplitter()
         split.setHandleWidth(8)
         split.setChildrenCollapsible(False)
-        split.addWidget(self.tree)
+        split.addWidget(browser)
         split.addWidget(side)
         split.setSizes([300, 892])
         split.setStretchFactor(1, 1)
@@ -587,6 +601,13 @@ class MainWindow(QMainWindow):
         if header.sortIndicatorSection() != 1 or header.sortIndicatorOrder() != Qt.SortOrder.AscendingOrder:
             self.table.sortByColumn(header.sortIndicatorSection(), header.sortIndicatorOrder())
         self.table.scrollToTop()
+
+    def tick_all(self, on: bool):
+        """Tick or untick every playlist. A folder passes it on to everything inside."""
+        for n in range(self.tree.topLevelItemCount()):
+            node = self.tree.topLevelItem(n)
+            if node.data(0, IDENT) not in (ALL, RECOVERED):
+                node.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
 
     def chosen(self) -> tuple[set, bool, bool]:
         """(ids of ticked playlists, tracks in no playlist, files outside the library)"""

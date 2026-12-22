@@ -263,6 +263,11 @@ def test_full_disk_is_reported_before_copying(tmp_path, monkeypatch):
     monkeypatch.setattr(export.shutil, "disk_usage", lambda _: usage._replace(free=5000))
     with pytest.raises(OSError, match="needs 0.0 MB"):
         export.copy(lib, export.plan(lib), tmp_path / "out")
+    assert not (tmp_path / "out").exists()              # no empty folder is left behind
+    (tmp_path / "mine").mkdir()
+    with pytest.raises(OSError, match="needs 0.0 MB"):
+        export.copy(lib, export.plan(lib), tmp_path / "mine")
+    assert (tmp_path / "mine").is_dir()
 
 
 @pytest.mark.parametrize("full, title, artist", [

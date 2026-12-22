@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 (2026-12-22)
+
+### Added
+
+- **Select all** and **Clear all** above the playlists tick or untick everything at once
+
+### Fixed
+
+- A copy that does not fit on the disk no longer leaves an empty folder behind
+
 ## 0.1.0 (2026-12-22)
 
 The first release.
